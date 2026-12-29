@@ -32,8 +32,14 @@ for i,(_,r) in enumerate(b.iterrows()):
         else:
             j=[x for x in tr.query(r.geometry.buffer(60))];h=(float(np.median(kv[j])) if len(j) else 4)*3.2+.6
     t=1 if c=='roof' else 2 if c in('commercial','office','retail') or h>45 else 3 if c in('school','university','college','hospital','public','train_station','civic','dormitory') else 0
-    for q in polys(r.geometry.simplify(.25)):B.append([R(q.exterior.coords[:-1]),int(round(h*10)),t,k])
-O['b']=B;bg=b[b['class']!='roof'].geometry.values;bt=STRtree(bg)
+    B.append((r.geometry.simplify(.25),h,t,k,c))
+bg=b[~b['class'].isin(['roof','train_station'])].geometry.values;bt=STRtree(bg)
+def split(q):
+    # 有洞的多邊形切成沒有洞的幾塊，3D 才不會把洞填滿
+    hs=[h for h in q.interiors if __import__('shapely').Polygon(h).area>3]
+    if not hs:return [__import__('shapely').Polygon(q.exterior)]
+    x=hs[0].centroid.x;a0,b0,a1,b1=q.bounds;q=__import__('shapely').Polygon(q.exterior,hs)
+    return [p for s in(box(a0-1,b0-1,x,b1+1),box(x,b0-1,a1+1,b1+1)) for z in polys(q.intersection(s)) for p in split(z)]
 # 道路
 s=rd('segment',800);W={'primary':12,'secondary':11,'tertiary':9,'residential':6.5,'unclassified':6.5,'living_street':5,'service':4.2,'trunk':8,'motorway':8,'track':3,'cycleway':2,'pedestrian':4,'footway':1.9,'path':1.6,'steps':1.8,'unknown':3}
 rows=[];rname=[];deck=[];trunk=unary_union([r.geometry for _,r in s.iterrows() if r['class']=='trunk' and r.subclass!='link'])
@@ -67,14 +73,52 @@ for _,r in s.iterrows():
             else:rows.append((r['class'],r.subclass if isinstance(r.subclass,str) else '',q));rname.append(r['name'] if isinstance(r['name'],str) and r.subtype=='road' else '')
 O['deck']=deck
 K={'crosswalk':3};rd_=[]
-for c,u,q in rows:
+for ri,(c,u,q) in enumerate(rows):
     k=4 if c=='steps' else 3 if u in('crosswalk','cycle_crossing') else 2 if c in('footway','path','cycleway','pedestrian','track') else 1 if c in('residential','unclassified','living_street','service','unknown') else 0
     w=W.get(c,4)
     if k in(0,1,2):
         # 路寬不超出兩側建築
         ds=[min([bg[j].distance(p) for j in bt.query(p.buffer(9))] or [9]) for p in [q.interpolate(t,normalized=True) for t in np.linspace(.1,.9,7)]]
         w=max(1.4 if k==2 else 2.6,min(w,2*float(np.percentile(ds,30))-.4))
+    if k<2 and (c!='service' or rname[ri]):w=max(w,6.4 if k==0 else 3.6)
     rd_.append([k,round(w,1),R(q.simplify(.15).coords)])
+# 建築不可以壓到路：車道和巷弄整棟往後退；步道和車道入口只挖空一樓，上面的樓層保留（像騎樓）
+line=lambda r:LineString([(x/10,y/10) for x,y in zip(r[2][::2],r[2][1::2])])
+full=[];gnd=[]
+for (c,u,q),n,r in zip(rows,rname,rd_):
+    if len(r[2])<4 or r[0]==4:continue
+    if r[0]==3:full.append(line(r).buffer(2))
+    elif r[0]<2 and not(u in('driveway','parking_aisle') or(c=='service' and not n)):full.append(line(r).buffer(r[1]/2+.55))
+    else:gnd.append(line(r).buffer(r[1]/2+.3))
+# 導航會走、但沒畫成路面的室內通道，也挖出一樓通道
+rl0=unary_union([line(r) for r in rd_ if len(r[2])>3]).buffer(1);gn=[((x/1e5-cx)*100900,(y/1e5-cy)*110800) for y,x in SD['g']['n']]
+for e in SD['g']['e']:
+    if e[3]:continue
+    l=LineString([gn[e[0]],gn[e[1]]])
+    if l.length and not rl0.contains(l):gnd.append(l.buffer(1.2))
+fu=STRtree(full);gu=STRtree(gnd);opn=lambda g:g.buffer(-.5,join_style=2).buffer(.5,join_style=2)
+OB=[];cn=collections.Counter();bg=[]
+def cut(g,tr,src):
+    j=[src[x] for x in tr.query(g,'intersects')]
+    return opn(g.difference(unary_union(j))) if j else g
+for g,h,t,k,c in B:
+    g=g.buffer(0)
+    def add(z,hh,z0=0,cov=0):
+        for q in polys(z):
+            if q.area<4:continue
+            q=q.simplify(.1)
+            for part in split(q):OB.append([R(part.exterior.coords[:-1]),int(round(hh*10)),t,k]+([int(round(z0*10)),cov] if z0 or cov else []))
+    if t==1:add(g,h);continue
+    st=c=='train_station';a=g if st else cut(g,fu,full)
+    if not a.equals(g):cn['後退']+=1
+    if a.is_empty:cn['拿掉']+=1;continue
+    ph=6.4 if st and h>9 else 3.2;b0=cut(a,gu,gnd);b0=cut(b0,fu,full) if st else b0
+    if b0.equals(a):add(a,h);bg+=polys(a);continue
+    cn['一樓通道']+=1
+    if h>ph+1:add(b0,ph,0,1);add(a,h,ph)
+    else:add(b0,h)
+    bg+=polys(b0)
+O['b']=OB;bg=np.array(bg,dtype=object);bt=STRtree(bg);print(cn)
 O['r']=rd_
 # 地面路名：沿路每 45 公尺一個，避開路口和穿越道
 from shapely.ops import linemerge

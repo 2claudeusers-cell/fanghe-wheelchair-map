@@ -46,18 +46,19 @@ const RD=D.r.map(r=>({k:r[0],w:r[1],p:P2(r[2])}));
  const m=new T.InstancedMesh(new T.BoxGeometry(1,.16,.28),new T.MeshLambertMaterial({color:'#d3cec2'}),st.length),q=new T.Object3D;st.forEach((s,i)=>{q.position.set(s[0],.08,s[1]);q.rotation.y=s[2];q.scale.x=s[3];q.updateMatrix();m.setMatrixAt(i,q.matrix)});m.frustumCulled=false;sc.add(m)}
 // ---------- 建築
 const CH=240,cell=(x,z)=>Math.floor(x/CH)+'_'+Math.floor(z/CH),G=20,gk=(x,z)=>Math.floor(x/G)*4096+Math.floor(z/G),bG=new Map,put=(m,k,v)=>{const a=m.get(k);a?a.push(v):m.set(k,[v])};
-const BL=D.b.map(b=>({p:P2(b[0]),h:U(b[1]),t:b[2]}));
+const BL=D.b.map(b=>({p:P2(b[0]),h:U(b[1]),t:b[2],z:U(b[4]||0),cov:b[5]}));
 {const eg=new Map,ch=new Map,roof=new Map,tank=[],box=[];
  for(const b of BL){const p=b.p;if(T.ShapeUtils.area(p.map(c=>new T.Vector2(c[0],c[1])))<0)p.reverse();
   let cx=0,cz=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const c of p){cx+=c[0]/p.length;cz+=c[1]/p.length;x0=Math.min(x0,c[0]);x1=Math.max(x1,c[0]);z0=Math.min(z0,c[1]);z1=Math.max(z1,c[1])}
   const k=cell(cx,cz),c=TINT[rnd()*TINT.length|0],s=.95+rnd()*.05;if(!roof.has(k))roof.set(k,{p:[],c:[]});const R=roof.get(k),n0=R.p.length;area(R.p,p,[],b.h);const rc=b.t===1?[.42,.62,.62]:[.62*s,.63*s,.6*s];for(let i=n0;i<R.p.length;i+=3)R.c.push(...rc);
   if(b.t===1)continue;
-  b.bb=[x0,x1,z0,z1];for(let x=Math.floor(x0/G);x<=Math.floor(x1/G);x++)for(let z=Math.floor(z0/G);z<=Math.floor(z1/G);z++)put(bG,x*4096+z,b);
-  const ek=k;if(!eg.has(ek))eg.set(ek,[]);const E=eg.get(ek);for(let i=0;i<p.length;i++){const a=p[i],e=p[(i+1)%p.length],q=p[(i+p.length-1)%p.length];E.push(a[0],b.h,a[1],e[0],b.h,e[1]);const u=[a[0]-q[0],a[1]-q[1]],v=[e[0]-a[0],e[1]-a[1]],c=Math.abs(u[0]*v[1]-u[1]*v[0])/((Math.hypot(...u)*Math.hypot(...v))||1);if(c>.35)E.push(a[0],0,a[1],a[0],b.h,a[1])}
-  const lo=b.h<4,up=lo?5:b.t===2?2:b.t===3?3:rnd()<.55?0:1,wall=(m,y0,y1,shift)=>{const key=k+'|'+m;if(!ch.has(key))ch.set(key,{m,p:[],n:[],u:[],c:[]});const o=ch.get(key),[tw,th]=TS[m];let q=shift;
+  if(b.z){const n1=R.p.length;area(R.p,p,[],b.z+.02);for(let i=n1;i<R.p.length;i+=3)R.c.push(.8,.79,.75)}
+  b.bb=[x0,x1,z0,z1];if(!b.z)for(let x=Math.floor(x0/G);x<=Math.floor(x1/G);x++)for(let z=Math.floor(z0/G);z<=Math.floor(z1/G);z++)put(bG,x*4096+z,b);
+  const ek=k;if(!eg.has(ek))eg.set(ek,[]);const E=eg.get(ek);for(let i=0;i<p.length;i++){const a=p[i],e=p[(i+1)%p.length],q=p[(i+p.length-1)%p.length];E.push(a[0],b.h,a[1],e[0],b.h,e[1]);const u=[a[0]-q[0],a[1]-q[1]],v=[e[0]-a[0],e[1]-a[1]],c=Math.abs(u[0]*v[1]-u[1]*v[0])/((Math.hypot(...u)*Math.hypot(...v))||1);if(c>.35)E.push(a[0],b.z,a[1],a[0],b.h,a[1]);if(b.z)E.push(a[0],b.z,a[1],e[0],b.z,e[1])}
+  const lo=b.h<4&&!b.cov,up=lo?5:b.t===2?2:b.t===3?3:rnd()<.55?0:1,wall=(m,y0,y1,shift)=>{const key=k+'|'+m;if(!ch.has(key))ch.set(key,{m,p:[],n:[],u:[],c:[]});const o=ch.get(key),[tw,th]=TS[m];let q=shift;
    for(let i=0;i<p.length;i++){const a=p[i],e=p[(i+1)%p.length],l=Math.hypot(e[0]-a[0],e[1]-a[1]);if(l<.05)continue;const nx=(e[1]-a[1])/l,nz=-(e[0]-a[0])/l,rep=m===5||l<2?l/tw:Math.max(1,Math.round(l/tw*2))/2,u0=l<2?.0:q%1,u1=l<2?u0+.04:u0+rep;q+=.25;
     o.p.push(a[0],y0,a[1],e[0],y1,e[1],e[0],y0,e[1],a[0],y0,a[1],a[0],y1,a[1],e[0],y1,e[1]);const v0=(y0-(y0>0?3.2:0))/th,v1=v0+(y1-y0)/th;o.u.push(u0,v0,u1,v1,u1,v0,u0,v0,u0,v1,u1,v1);for(let j=0;j<6;j++){o.n.push(nx,0,nz);o.c.push(c.r*s,c.g*s,c.b*s)}}};
-  if(lo||b.t===3)wall(up,0,b.h,0);else{wall(4,0,3.2,(rnd()*4|0)/4);wall(up,3.2,b.h,(rnd()*2|0)/2)}
+  if(b.cov)wall(4,0,b.h,(rnd()*4|0)/4);else if(b.z)wall(up,b.z,b.h,(rnd()*2|0)/2);else if(lo||b.t===3)wall(up,0,b.h,0);else{wall(4,0,3.2,(rnd()*4|0)/4);wall(up,3.2,b.h,(rnd()*2|0)/2)}
   if(b.t===0&&b.h>9&&x1-x0>7&&z1-z0>7){if(inP(p,cx,cz)){box.push([cx,b.h+1.3,cz]);if(inP(p,cx+3,cz+1))tank.push([cx+3,b.h+1.1,cz+1])}}}
  for(const o of ch.values()){const g=new T.BufferGeometry;for(const[n,a,z]of[['position',o.p,3],['normal',o.n,3],['uv',o.u,2],['color',o.c,3]])g.setAttribute(n,new T.Float32BufferAttribute(a,z));const m=new T.Mesh(g,MT[o.m]);MT[o.m].side=T.DoubleSide;m.castShadow=m.receiveShadow=true;sc.add(m)}
  const lm=new T.LineBasicMaterial({color:'#2f454e'});for(const o of eg.values()){const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(o,3));sc.add(new T.LineSegments(g,lm))}
