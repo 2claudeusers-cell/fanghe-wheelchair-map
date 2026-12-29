@@ -62,23 +62,32 @@ const brg=(a,b)=>Math.atan2((b[1]-a[1])*100900,(b[0]-a[0])*110800),fmt=m=>m<1?'�
 const dseg=(p,a,b)=>{const X=q=>[(q[1]-p[1])*100900,(q[0]-p[0])*110800],u=X(a),v=X(b),w=[v[0]-u[0],v[1]-u[1]],l=w[0]*w[0]+w[1]*w[1],k=l?Math.max(0,Math.min(1,-(u[0]*w[0]+u[1]*w[1])/l)):0;return Math.hypot(u[0]+k*w[0],u[1]+k*w[1])};
 // 自動定位：瀏覽器允許時才會詢問；嵌在 claude.ai 裡會被擋，改給 Google 地圖連結
 const geoOK=(()=>{try{if(!navigator.geolocation||!isSecureContext&&location.protocol!=='file:')return false;const p=document.featurePolicy;return p&&p.allowsFeature?p.allowsFeature('geolocation'):self===top}catch{return false}})();
-let me=null,gM=L.layerGroup().addTo(map);
+let me=null,meBad=false,gM=L.layerGroup().addTo(map);
 const cand=v=>v==='m'?(dst?[[dst[0],dst[1],dst[2]||'地圖上點的位置']]:null):v[0]==='n'?NR[v.slice(1)]:[PL[+v.slice(1)]];
 const best=(c,d)=>{let b=null;for(const x of c.flatMap(ends)){const q=d[x[0]]+x[1];if(q<(b?b.q:Infinity))b={q,x}}return b};
 const gmLink=()=>{const c=cand($('g-to').value);if(!c)return'';const b=best(c,dij(snap(...org)[0],true));return b?` <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${b.x[3][0].toFixed(6)},${b.x[3][1].toFixed(6)}&travelmode=walking">用 Google 地圖從我的位置走到${esc(b.x[2][2])}</a>`:''};
 const noLoc=m=>{$('g-ls').innerHTML=esc(m)+gmLink();if($('g-from').value==='g'){$('g-from').value=org===D.ctr?'c':'m';if(org===D.ctr)$('g-ls').insertAdjacentText('beforeend',' 起點已改成里中心，再按一次「開始導航」就能看路線。')}};
+// 連續抓位置約 10 秒，取誤差最小的一次；誤差超過 100 公尺就不自動導航，請使用者修正
+let wid=null,lt=[];const stopLoc=()=>{if(wid!==null)navigator.geolocation.clearWatch(wid);wid=null;lt.forEach(clearTimeout);lt=[]};
 const locate=then=>{if(!geoOK){noLoc('這個頁面不能讀取定位。請用下載的網站檔案開啟，或在地圖上點選起點。');return}
- $('g-ls').textContent='定位中，請在瀏覽器詢問時按「允許」。';
- navigator.geolocation.getCurrentPosition(p=>{const c=[p.coords.latitude,p.coords.longitude],r=Math.round(p.coords.accuracy);
-  if(snap(...c)[1]>150){noLoc('你的位置不在地圖範圍內（芳和里外約 1 公里）。請在地圖上點選起點。');return}
-  me=org=c;$('g-from').value='g';gM.clearLayers();gM.addLayer(L.circle(c,{radius:r,renderer:rI,pane:'iso',color:'#1f5fa8',weight:1,fillOpacity:.12,interactive:false}));
-  $('g-ls').textContent=`已定位，誤差約 ${r} 公尺。`+(r>100?'誤差較大，建議在地圖上點選正確的起點。':'');calc();if(then)then();else map.setView(c,17)},
-  e=>noLoc(e.code===1?'你沒有允許定位。可以在瀏覽器網址列的網站設定改成允許，或在地圖上點選起點。':'目前抓不到位置。請確認裝置的定位已開啟，或在地圖上點選起點。'),{enableHighAccuracy:true,timeout:12000,maximumAge:30000})};
+ stopLoc();let q=null,idle=null;$('g-ls').textContent='定位中，請在瀏覽器詢問時按「允許」。';
+ const done=()=>{stopLoc();if(!q){noLoc('目前抓不到位置。請確認裝置的定位已開啟，或在地圖上點選起點。');return}
+  const c=[q.latitude,q.longitude],r=Math.round(q.accuracy),bad=r>100;
+  if(snap(...c)[1]>150){noLoc(bad?`抓到的位置誤差約 ${r} 公尺，而且不在地圖範圍內。請打字搜尋，或在地圖上點你的位置。`:'你的位置不在地圖範圍內（芳和里外約 1 公里）。請在地圖上點選起點。');return}
+  me=org=c;meBad=bad;$('g-from').value='g';gM.clearLayers();gM.addLayer(L.circle(c,{radius:r,renderer:rI,pane:'iso',color:'#1f5fa8',weight:2,fillOpacity:.12,interactive:false}));
+  if(bad){clear();$('pk-a').checked=true}calc();
+  $('g-ls').textContent=bad?`位置可能不準，誤差約 ${r} 公尺，你可能在藍圈裡的任何地方。請在地圖上點一下你真正的位置，或打字搜尋路名。`:`已定位，誤差約 ${r} 公尺。位置不對的話，點一下地圖就能修正。`;
+  if(then&&!bad)then();else map.fitBounds(L.latLng(c).toBounds(Math.max(300,r*2.2)),{maxZoom:17,animate:false})};
+ lt.push(setTimeout(done,20000));let first=true;
+ wid=navigator.geolocation.watchPosition(p=>{const k=p.coords;if(first){first=false;lt.push(setTimeout(done,10000))}
+  if(!q||k.accuracy<q.accuracy){q=k;$('g-ls').textContent=`定位中，目前誤差約 ${Math.round(k.accuracy)} 公尺，再等一下會更準。`;clearTimeout(idle);lt.push(idle=setTimeout(done,5000))}
+  if(q.accuracy<=20)done()},
+  e=>{if(e.code===1){stopLoc();noLoc('你沒有允許定位。可以在瀏覽器網址列的網站設定改成允許，或在地圖上點選起點。')}else if(!q)done()},{enableHighAccuracy:true,timeout:15000,maximumAge:0})};
 // 大字導航：和完整地圖共用同一套路線計算
 const mute=()=>{if('speechSynthesis'in self)speechSynthesis.cancel()};
 function ez(){const f=$('g-from').value;if(f[0]!=='p')$('z-from').value=$('s-from').value='';$('e-from').textContent=f==='g'?'從你現在的位置出發':f==='m'?'從你在地圖上點的位置出發':f==='c'?'從芳和里中心出發。點一下地圖，可以改成你在的地方。':'從'+$('g-from').selectedOptions[0].text+'出發';
  mute();$('e-pick').hidden=!!rt;$('e-go').hidden=!rt;if(!rt||rt.min===undefined)return;const n=rt.steps.length;
- $('e-to').textContent='到'+rt.name;$('e-min').textContent=fmt(rt.min);$('e-info').textContent=(rt.seats?`路上有 ${rt.seats} 個地方可以坐。`:'路上沒有找到座椅，出門前先休息一下。')+(rt.ns2?`會經過 ${rt.ns2} 個沒有紅綠燈的路口，請小心。`:'');
+ $('e-to').textContent='到'+rt.name;$('e-min').textContent=fmt(rt.min);$('e-info').textContent=(org===me&&meBad?'起點可能不準，請先在地圖上點一下你在的地方。':'')+(rt.seats?`路上有 ${rt.seats} 個地方可以坐。`:'路上沒有找到座椅，出門前先休息一下。')+(rt.ns2?`會經過 ${rt.ns2} 個沒有紅綠燈的路口，請小心。`:'');
  $('e-n').textContent=`第 ${leg+1} 步，共 ${n} 步`;$('e-s').textContent=rt.steps[leg].t;$('e-prev').disabled=!leg;$('e-next').disabled=leg===n-1;
  const q=p=>p[0].toFixed(6)+','+p[1].toFixed(6);$('e-gm').href=`https://www.google.com/maps/dir/?api=1&origin=${q(org)}&destination=${q(rt.to)}&travelmode=walking`}
 const clear=()=>{rt=null;gR.clearLayers();gS.clearLayers();$('route').hidden=true;ez()};
@@ -105,12 +114,12 @@ function go(){clear();const v=$('g-to').value,[ps,po]=snap(...org);
 $('g-steps').addEventListener('click',e=>{const x=e.target.closest('button');if(x){pick(+x.dataset.s);map.panTo(rt.steps[leg].pts[0])}});
 for(const[i,k]of[['g-prev',-1],['g-next',1]])$(i).addEventListener('click',()=>{pick(leg+k);map.setView(rt.steps[leg].pts[0],Math.max(map.getZoom(),17));$('g-steps').children[leg].scrollIntoView({block:'nearest'})});
 const setFrom=v=>{if(v==='c')org=D.ctr;else if(v[0]==='p'){const p=PL[+v.slice(1)];org=[p[0],p[1]]}calc()};
-$('g-from').addEventListener('change',e=>{gM.clearLayers();$('g-ls').textContent='';if(e.target.value==='g'){const again=rt;locate(again?go:null);return}if(e.target.value==='m'){$('pk-a').checked=true;say('請在地圖上點一下起點。');return}setFrom(e.target.value);if(rt)go()});$('g-to').addEventListener('change',e=>{if(e.target.value==='m'){$('pk-b').checked=true;if(!dst){say('請在地圖上點一下目的地。');return}}if(rt)go()});
-$('g-who').addEventListener('change',e=>setWho(+e.target.value));{const run=()=>{go();if(rt)$('g-out').scrollIntoView({block:innerWidth<=900?'end':'nearest'})};$('g-run').addEventListener('click',()=>$('g-from').value==='g'?locate(run):run())}$('g-loc').addEventListener('click',()=>locate(rt?go:null));
+$('g-from').addEventListener('change',e=>{stopLoc();gM.clearLayers();$('g-ls').textContent='';if(e.target.value==='g'){const again=rt;locate(again?go:null);return}if(e.target.value==='m'){$('pk-a').checked=true;say('請在地圖上點一下起點。');return}setFrom(e.target.value);if(rt)go()});$('g-to').addEventListener('change',e=>{if(e.target.value==='m'){$('pk-b').checked=true;if(!dst){say('請在地圖上點一下目的地。');return}}if(rt)go()});
+$('g-who').addEventListener('change',e=>setWho(+e.target.value));{const run=()=>{go();if(rt)$('g-out').scrollIntoView({block:innerWidth<=900?'end':'nearest'})};$('g-run').addEventListener('click',()=>$('g-from').value==='g'&&org!==me?locate(run):run())}$('g-loc').addEventListener('click',()=>locate(rt?go:null));
 $('g-clear').addEventListener('click',()=>{clear();say('路線已清除。')});
 $('g-swap').addEventListener('click',()=>{const a=$('g-from').value,b=$('g-to').value,o=org,nm=$('g-from').selectedOptions[0].text;if(b[0]==='n'||(b==='m'&&!dst)){if(!rt){say('「最近的」要先按「開始導航」，才知道是哪一個地點。');return}org=rt.pts.at(-1);$('g-from').value='m'}else if(b==='m'){org=[dst[0],dst[1]];$('g-from').value='m'}else{$('g-from').value=b;setFrom(b)}
  if(a[0]==='p')$('g-to').value=a;else{dst=[o[0],o[1],a==='c'?nm:a==='g'?(me===o?'出發的位置':'里中心'):''];$('g-to').value='m'}calc();go()});
-map.on('click',e=>{const p=[e.latlng.lat,e.latlng.lng];if($('pk-b').checked){dst=p;$('g-to').value='m';go()}else{org=p;gM.clearLayers();$('g-ls').textContent='';$('g-from').value='m';if(!rt)show('reach',true);calc();if(rt)go();else ez()}});
+map.on('click',e=>{const p=[e.latlng.lat,e.latlng.lng];if($('pk-b').checked){dst=p;$('g-to').value='m';go()}else{stopLoc();org=p;gM.clearLayers();$('g-ls').textContent='';$('g-from').value='m';if(!rt)show('reach',true);calc();if(rt)go();else ez()}});
 $('map').addEventListener('click',e=>{const x=e.target.closest('[data-go]');if(!x)return;const p=x.dataset.go.split(',').map(Number),h=x.parentNode.querySelector('b');dst=[...p,h?h.textContent:x.parentNode.firstChild.textContent];$('g-to').value='m';map.closePopup();go()});
 let th='';const pc=(k,m)=>Math.round(D.A1.features.filter(f=>f.properties[k+'_距離m']/W[who][1]/60<=m).length/D.A1.features.length*100),TH={
 walk:['輪椅 15 分鐘生活圈',['market','mrt','reach'],'藍綠色是從起點推輪椅走得到的路段。點地圖可以換起點，也可以改推行速度。',15.5],
