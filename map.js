@@ -111,7 +111,7 @@ function go(){clear();const v=$('g-to').value,[ps,po]=snap(...org);
  Object.assign(rt,{name,min:tot/W[who][1]/60,seats,ns2,to:b.x[3]});say(`到${name}：${fmt(tot/W[who][1]/60)}，${met(tot)}，推行速度每秒 ${W[who][1]} 公尺。沿途已知座椅 ${seats} 處、公廁 ${wc} 處、無號誌穿越道 ${ns2} 處。已避開登錄的階梯。`);
  show('reach',false);gR.addLayer(L.polyline(pts,{renderer:rP,pane:'pt',color:'#fff',weight:12,interactive:false})).addLayer(L.polyline(pts,{renderer:rP,pane:'pt',color:'#17505c',weight:7,interactive:false})).addLayer(L.circleMarker(b.x[3],{renderer:rP,pane:'pt',radius:11,color:'#fff',weight:3,fillColor:'#dd6b2c',fillOpacity:1,interactive:false})).addLayer(L.tooltip({permanent:true,direction:'top',offset:[0,-10],className:'lb',interactive:false}).setLatLng(b.x[3]).setContent('終點：'+esc(name)));om.bringToFront();
  $('g-steps').innerHTML=steps.map((s,i)=>`<li><button data-s="${i}"><span>${esc(s.t)}</span></button></li>`).join('');$('route').hidden=false;$('pan').scrollTop=0;
- const g=q=>q[0].toFixed(6)+','+q[1].toFixed(6);$('g-ext').innerHTML=`<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${g(org)}&destination=${g(b.x[3])}&travelmode=walking">用 Google 地圖開啟</a><br><small>實際走路時可以用它跟著定位走，路線可能和這裡不同。</small>`;
+ const g=q=>q[0].toFixed(6)+','+q[1].toFixed(6);$('g-ext').innerHTML=`<a target="_blank" rel="noopener" href="${W3}#from=${g(org)}&to=${g(b.x[3])}&name=${encodeURIComponent(name)}">用 3D 街道先走一次</a><br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${g(org)}&destination=${g(b.x[3])}&travelmode=walking">用 Google 地圖開啟</a><br><small>實際走路時可以用它跟著定位走，路線可能和這裡不同。</small>`;
  pick(0);map.fitBounds(L.latLngBounds(pts).pad(.18),{maxZoom:18,animate:false})}
 $('g-steps').addEventListener('click',e=>{const x=e.target.closest('button');if(x){pick(+x.dataset.s);map.panTo(rt.steps[leg].pts[0])}});
 for(const[i,k]of[['g-prev',-1],['g-next',1]])$(i).addEventListener('click',()=>{pick(leg+k);map.setView(rt.steps[leg].pts[0],Math.max(map.getZoom(),17));$('g-steps').children[leg].scrollIntoView({block:'nearest'})});
@@ -123,6 +123,7 @@ $('g-swap').addEventListener('click',()=>{const a=$('g-from').value,b=$('g-to').
  if(a[0]==='p')$('g-to').value=a;else{dst=[o[0],o[1],a==='c'?nm:a==='g'?(me===o?'出發的位置':'里中心'):''];$('g-to').value='m'}calc();go()});
 map.on('click',e=>{const p=[e.latlng.lat,e.latlng.lng];if($('pk-b').checked){dst=p;$('g-to').value='m';go()}else{stopLoc();org=p;gM.clearLayers();$('g-ls').textContent='';$('g-from').value='m';if(!rt)show('reach',true);calc();if(rt)go();else ez()}});
 $('map').addEventListener('click',e=>{const x=e.target.closest('[data-go]');if(!x)return;const p=x.dataset.go.split(',').map(Number),h=x.parentNode.querySelector('b');dst=[...p,h?h.textContent:x.parentNode.firstChild.textContent];$('g-to').value='m';map.closePopup();go()});
+const W3=self!==top?'https://claude.ai/artifact/9jdTdYqruq438zeBp2hAv8':'walk.html';{const w=document.querySelector('[data-w]');w.href=W3}
 let th='';const TH={
 walk:['輪椅 15 分鐘生活圈',['market','mrt','reach'],'藍綠色是從起點推輪椅走得到的路段。點地圖可以換起點，也可以改推行速度。',15.5],
 cross:['過街與階梯',['mrt','cor','nosig','steps'],'圓點是登錄為無號誌的穿越道，顏色越深，經過的日常路徑越多。紅線是階梯，輪椅要繞開。',16],

@@ -36,6 +36,7 @@ $('crs').innerHTML=D.nosig.filter(p=>p[3]>80).map(p=>`<li>靠近${esc(p[2])}：$
 $('actp').innerHTML=`離里內最近的三處室內據點是黎明社教文化推廣中心、圖書館大安分館和北醫創齡日照中心。推輪椅 10 分鐘內，有 ${row('活動據點')['推輪椅_10分內%']}% 的住宅到得了至少一處活動據點。`;
 $('wcp').innerHTML=`推輪椅 15 分鐘內，${row('捷運站')['推輪椅_15分內%']}% 的住宅到得了捷運站，10 分鐘內只有 ${row('捷運站')['推輪椅_10分內%']}%。六張犁站登錄有無障礙電梯、坡道和廁所；里界外 300 公尺內的 4 處公廁，都沒有登錄能不能讓輪椅使用。`;
 // 在 claude.ai 裡是兩個頁面，下載版則是同資料夾的兩個檔案
+if(self!==top)document.querySelectorAll('[data-w]').forEach(a=>{a.href='https://claude.ai/artifact/9jdTdYqruq438zeBp2hAv8'});
 if(self!==top)document.querySelectorAll('[data-m]').forEach(a=>{a.href='https://claude.ai/artifact/JhbBQZyhYkUgtcMcivLPXi'+(a.dataset.m?'#'+a.dataset.m:'')});
 // 目錄：標示目前章節
 const nv=document.querySelector('nav'),links=[...nv.querySelectorAll('a')].filter(a=>a.dataset.s||a.getAttribute('href')[0]==='#'),sec=a=>$(a.dataset.s||a.hash.slice(1));let cur;

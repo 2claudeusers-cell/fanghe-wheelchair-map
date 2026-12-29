@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>芳和里 3D 走訪</title>
+<meta name="claude:search" content="台北市大安區芳和里的 3D 街道走訪模擬器。推著輪椅在依真實建築與道路資料建出的街道上自由走動，或選目的地跟著導航走，可切換推輪椅與坐輪椅的視角。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="walk.css"></head><body>
+<canvas id="c" tabindex="0" aria-label="3D 街道畫面，用方向鍵走動"></canvas>
+<div id="load"><b>芳和里 3D 走訪</b><p id="lt">正在蓋街道，請等幾秒。</p></div>
+<header><strong>芳和里 3D 走訪</strong><a data-home href="map.html">回地圖</a></header>
+<section id="nav" aria-label="導航"><div id="n-go" hidden><p id="n-next" aria-live="polite"></p><p id="n-sub"></p><div class="row"><button id="auto" class="hi">帶我走</button><button id="stop">結束導航</button></div></div>
+<div id="n-pick"><button id="n-open" class="hi" aria-expanded="false" aria-controls="n-form">想去哪裡？</button><div id="n-form" hidden><input id="q" type="text" autocomplete="off" enterkeyhint="search" aria-label="打字搜尋目的地" placeholder="打字找店名、路名或站名"><ul id="ql"></ul><p>或去最近的：</p><div id="near"></div></div></div></section>
+<div id="toast" role="status"></div>
+<div id="place"><b id="road"></b><span id="walked"></span></div>
+<div id="tools"><button id="view">視角：推輪椅</button><button id="speed">速度：3 倍</button><a id="sv" target="_blank" rel="noopener">看這裡的真實街景</a><button id="help">怎麼玩</button></div>
+<button id="mini" aria-label="打開大地圖"><canvas id="mc" width="360" height="360"></canvas></button>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="big" hidden><div class="bar"><b>點地圖選一個位置</b><button id="b-x">關閉</button></div><canvas id="bc"></canvas><div id="b-act" hidden><button id="b-tp" class="hi">直接移到這裡</button><button id="b-nav">導航到這裡</button></div></div>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="i-h"><div><h1 id="i-h">推著輪椅，走走看芳和里</h1>
+<ul class="pc"><li><b>走路</b>方向鍵，或 W、S 前後，A、D 轉彎</li><li><b>轉頭看</b>按住滑鼠拖曳</li><li><b>走快一點</b>按住 Shift</li></ul>
+<ul class="mb"><li><b>走路</b>推左下角的圓盤</li><li><b>轉頭看</b>在畫面上滑動</li></ul>
+<p>可以自由亂走，也可以選目的地跟著黃線走。遇到階梯，輪椅過不去，要繞路。</p>
+<div class="row"><button id="i-free" class="hi">自由走走</button><button id="i-nav">選目的地</button></div>
+<details><summary>哪些是真的，哪些是示意</summary><p>道路、建築位置和輪廓、階梯、穿越道、捷運高架和店名來自 OpenStreetMap 與 Overture Maps。約一半的建築沒有樓層資料，高度是推估的。外牆、招牌樣式、公園和山上的樹是示意，地面也沒有坡度。店家可能已經搬遷，實際路況請看現場或真實街景。</p></details></div></div>
+<script src="walk-data.js"></script><script src="walk.js"></script></body></html>
