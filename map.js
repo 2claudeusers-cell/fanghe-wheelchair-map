@@ -4,8 +4,8 @@ const W=[['慢慢推',.5],['一般',.7],['推得快',.9]],CO='#2d7d9a';
 const row=n=>D.sum.find(r=>r['設施']===n);
 const map=L.map('map',{preferCanvas:true,minZoom:14,maxZoom:19,zoomSnap:.5}).setView(D.ctr,15.5);
 map.attributionControl.setPrefix(false).addAttribution('© OpenStreetMap 貢獻者、Overture Maps');
-for(const[n,z]of[['base',200],['ana',350],['iso',380],['pt',450]]){map.createPane(n).style.zIndex=z}
-const rB=L.canvas({pane:'base'}),rA=L.canvas({pane:'ana'}),rI=L.canvas({pane:'iso'}),rP=L.canvas({pane:'pt',tolerance:6});map.getPane('base').style.pointerEvents=map.getPane('ana').style.pointerEvents=map.getPane('iso').style.pointerEvents='none';
+for(const[n,z]of[['base',200],['ana',350],['iso',380],['ln',400],['pt',450]]){map.createPane(n).style.zIndex=z}
+const rB=L.canvas({pane:'base'}),rA=L.canvas({pane:'ana'}),rI=L.canvas({pane:'iso'}),rL=L.canvas({pane:'ln'}),rP=L.canvas({pane:'pt',tolerance:6});map.getPane('base').style.pointerEvents=map.getPane('ana').style.pointerEvents=map.getPane('iso').style.pointerEvents=map.getPane('ln').style.pointerEvents='none';
 const G=(d,s)=>L.geoJSON(d,{renderer:rB,pane:'base',interactive:false,style:s});
 G(D.parks,{fillColor:'#cfe5c6',fillOpacity:1,weight:0}).addTo(map);G(D.bld,{fillColor:'#e8eced',fillOpacity:1,weight:0}).addTo(map);
 const RC={'主要道路':['#bccacc',5],'一般道路':['#d3dddf',3],'巷弄':['#dfe7e8',2],'人行道':['#9fc4c9',1.6],'行人穿越道':['#9fc4c9',1.6],'步道':['#b5cfae',1.4],'徒步區':['#b5cfae',2],'階梯':['#dd6b2c',2]};
@@ -13,9 +13,11 @@ G(D.roads,f=>{const c=RC[f.properties['類型']]||['#dfe7e8',1];return{color:c[0
 L.geoJSON(D.village,{renderer:rI,pane:'iso',interactive:false,style:{color:'#17292e',weight:3,dashArray:'9 6',fill:false}}).addTo(map);
 const PT=(a,col,r,pop,o)=>L.layerGroup(a.map(p=>L.circleMarker([p[0],p[1]],{renderer:rP,pane:'pt',radius:r+2,fillColor:typeof col==='function'?col(p):col,fillOpacity:1,color:'#fff',weight:2,...o}).bindPopup(()=>pop(p)+`<br><button data-go="${p[0]},${p[1]}">去這裡</button>`)));
 const named=(g,a,f)=>{a.filter(f).forEach(p=>g.addLayer(L.tooltip({permanent:true,direction:{'白蘭市場':'left','安居街9巷攤販集中區':'top'}[p[2]]||'right',offset:{'白蘭市場':[-6,0],'安居街9巷攤販集中區':[0,-6]}[p[2]]||[6,0],className:'lb',interactive:false}).setLatLng([p[0],p[1]]).setContent(esc(p[2]))));return g};
-const gm=c=>c>15?(c>20?'#b5482a':'#e8915a'):(c>10?'#f2d48a':'#8cc7b5');let who=1;
-const homes=L.geoJSON(D.A1,{renderer:rA,pane:'ana',interactive:false});const paintHomes=()=>homes.setStyle(f=>({fillColor:gm(f.properties['傳統市場_距離m']/W[who][1]/60),fillOpacity:1,weight:.5,color:'#fff'}));paintHomes();
-const cor=k=>L.geoJSON(D.cor,{renderer:rA,pane:'ana',interactive:false,filter:f=>f.properties[k]>0,style:f=>{const v=f.properties[k];return{color:v>60?'#b5482a':v>20?'#e8793b':'#f3b98f',weight:v>60?7:v>20?4:2}}});
+let who=1;
+
+// 路徑線畫在生活圈上面，底下加白邊；c＝[多, 中, 少] 的顏色
+const cor=(k,c)=>{const f=f=>f.properties[k]>0,w=v=>v>60?9:v>20?6:3.5,a=o=>L.geoJSON({type:'FeatureCollection',features:D.cor.features.filter(f).sort((x,y)=>x.properties[k]-y.properties[k])},{renderer:rL,pane:'ln',interactive:false,style:o});
+ return L.layerGroup([a(f=>({color:'#fff',weight:w(f.properties[k])+5})),a(f=>{const v=f.properties[k];return{color:v>60?c[0]:v>20?c[1]:c[2],weight:w(v)}})])};
 const LY={
 market:['傳統市場與超市','#ffd97a',named(PT(D.market,p=>p[3]==='傳統市場'?'#ffd97a':'#f0a14a',7,p=>`<b>${esc(p[2])}</b><br>${esc(p[3])}`,{color:'#17292e',weight:2}),D.market,p=>p[3]==='傳統市場')],
 bus:['公車站','#1f5fa8',PT(D.bus,p=>({'有':'#1f5fa8','沒有':'#e0561b'}[p[3]]||'#9aa7b4'),5,p=>`<b>${esc(p[2])}</b><br>遮雨棚：${esc(p[3])}<br>座椅：${esc(p[4])}`),'藍色有遮雨棚，橘色沒有，灰色未記錄'],
@@ -23,9 +25,9 @@ mrt:['捷運站','#8a5a2b',named(PT(D.mrt,'#8a5a2b',9,p=>`<b>${esc(p[2])}</b><br
 med:['醫院、診所、藥局','#d8508f',PT(D.med,p=>({'醫院':'#8f0f4a','藥局':'#4f9a94','中醫診所':'#a0719a'}[p[3]]||'#d8508f'),5,p=>`<b>${esc(p[2])}</b><br>${esc(p[3])}`)],
 seat:['座椅','#6b4a2b',PT(D.seat,'#6b4a2b',5,()=>'座椅')],wc:['公廁','#2b7f8c',PT(D.wc,p=>p[3]==='有'?'#2b7f8c':'#9aa7b4',5,p=>`<b>公廁</b><br>無障礙：${esc(p[3])}`),'藍綠色登錄為無障礙，灰色沒有登錄'],water:['飲水機','#3aa0d8',PT(D.water,'#3aa0d8',4,()=>'飲水機')],act:['活動與學習據點','#5b4fa0',PT(D.act,'#5b4fa0',7,p=>`<b>${esc(p[2])}</b>`)],
 cross:['行人穿越道','#3a8f5b',PT(D.cross,p=>p[2]==='有號誌'?'#3a8f5b':'#e0a030',3,p=>'行人穿越道：'+esc(p[2]))],nosig:['無號誌穿越道','#e0561b',PT(D.nosig,p=>p[3]>80?'#b5482a':p[3]?'#e0561b':'#f3b98f',6,p=>`<b>無號誌穿越道</b><br>靠近${esc(p[2])}<br>${p[3]} 條日常路徑經過`)],
-homes:['各棟到傳統市場的時間','#e8915a',homes,'綠色 10 分鐘內，黃色 15 分鐘內，橘色 20 分鐘內，深橘色超過 20 分鐘'],steps:['階梯（輪椅要繞開）','#c8361d',L.geoJSON({type:'FeatureCollection',features:D.roads.features.filter(f=>f.properties['類型']==='階梯')},{renderer:rI,pane:'iso',interactive:false,style:{color:'#c8361d',weight:7,opacity:.85}})],cor:['日常路徑集中的路段','#b5482a',cor('路徑數'),'線越粗，經過的最短路徑越多'],mk:['往傳統市場的路段','#e8793b',cor('市場路徑數')],
+steps:['階梯（輪椅要繞開）','#c8361d',L.geoJSON({type:'FeatureCollection',features:D.roads.features.filter(f=>f.properties['類型']==='階梯')},{renderer:rI,pane:'iso',interactive:false,style:{color:'#c8361d',weight:7,opacity:.85}})],cor:['日常路徑集中的路段','#b5482a',cor('路徑數',['#b5482a','#e8793b','#f0a878']),'線越粗，經過的最短路徑越多'],mk:['往傳統市場的路段','#7a2f8f',cor('市場路徑數',['#5f1d73','#9340a8','#bd7fcc']),'紫色是住宅到最近傳統市場的最短路徑，線越粗、顏色越深，經過的住宅越多'],
 rest:['休息點候選','#dd6b2c',PT(D.rest,'#dd6b2c',11,p=>`<b>候選 ${p[2]}</b><br>${esc(p[3])}<br>離最近可坐處 ${p[5]} 公尺`,{weight:3})],reach:['輪椅生活圈','#2d7d9a',L.layerGroup()]};
-const LG=[['分析',['reach','homes','cor','mk','rest','nosig','steps']],['設施',['market','bus','mrt','med','act']],['路上',['seat','wc','water','cross']]];
+const LG=[['分析',['reach','cor','mk','rest','nosig','steps']],['設施',['market','bus','mrt','med','act']],['路上',['seat','wc','water','cross']]];
 $('lay').innerHTML=LG.map(([g,ks])=>`<div><b>${g}</b><div>${ks.map(k=>`<label><input type="checkbox" id="l-${k}"><i class="sw" style="background:${LY[k][1]}"></i>${LY[k][0]}</label>`).join('')}</div></div>`).join('');
 const legend=()=>{$('leg').textContent=Object.keys(LY).filter(k=>LY[k][3]&&$('l-'+k).checked).map(k=>LY[k][0]+'：'+LY[k][3].replace(/：/g,'是')).join('。')};
 const show=(k,on)=>{$('l-'+k).checked=on;on?LY[k][2].addTo(map):LY[k][2].remove();legend()};
@@ -43,7 +45,7 @@ let org=D.ctr,om;const calc=()=>{const v=W[who][1],c=CO,m=+$('mins').value,R=m*6
  const g=LY.reach[2];g.clearLayers();g.addLayer(L.polyline(seg,{renderer:rI,pane:'iso',color:c,weight:9,opacity:.3,interactive:false})).addLayer(L.polyline(seg,{renderer:rI,pane:'iso',color:c,weight:2.5,opacity:.95,interactive:false}));
  om?.remove();om=L.circleMarker(org,{pane:'pt',renderer:rP,radius:9,color:'#fff',weight:3,fillColor:'#17292e',fillOpacity:1}).addTo(map).bindTooltip('起點');
  $('near').innerHTML=Object.entries(T).map(([k,t])=>{const x=(Math.min(...t.map(([i,e])=>d[i]+e))+o)/v/60;return `<span>${k}</span><b>${isFinite(x)?(x<1?'1 分內':Math.round(x)+' 分'):'—'}</b>`}).join('')};
-const setWho=i=>{who=i;$('g-who').value=i;paintHomes();calc();if(rt)go();else if(th&&typeof TH[th][2]==='function')$('say').textContent=TH[th][2]()};$('mins').addEventListener('input',calc);
+const setWho=i=>{who=i;$('g-who').value=i;calc();if(rt)go();else if(th&&typeof TH[th][2]==='function')$('say').textContent=TH[th][2]()};$('mins').addEventListener('input',calc);
 // 步行導航
 let rt=null,leg=0,dst=null,mk2;const gR=L.layerGroup().addTo(map),gS=L.layerGroup().addTo(map);
 const EI=new Map();D.g.e.forEach((e,i)=>{EI.set(e[0]+'_'+e[1],i);EI.set(e[1]+'_'+e[0],i)});
@@ -121,9 +123,8 @@ $('g-swap').addEventListener('click',()=>{const a=$('g-from').value,b=$('g-to').
  if(a[0]==='p')$('g-to').value=a;else{dst=[o[0],o[1],a==='c'?nm:a==='g'?(me===o?'出發的位置':'里中心'):''];$('g-to').value='m'}calc();go()});
 map.on('click',e=>{const p=[e.latlng.lat,e.latlng.lng];if($('pk-b').checked){dst=p;$('g-to').value='m';go()}else{stopLoc();org=p;gM.clearLayers();$('g-ls').textContent='';$('g-from').value='m';if(!rt)show('reach',true);calc();if(rt)go();else ez()}});
 $('map').addEventListener('click',e=>{const x=e.target.closest('[data-go]');if(!x)return;const p=x.dataset.go.split(',').map(Number),h=x.parentNode.querySelector('b');dst=[...p,h?h.textContent:x.parentNode.firstChild.textContent];$('g-to').value='m';map.closePopup();go()});
-let th='';const pc=(k,m)=>Math.round(D.A1.features.filter(f=>f.properties[k+'_距離m']/W[who][1]/60<=m).length/D.A1.features.length*100),TH={
+let th='';const TH={
 walk:['輪椅 15 分鐘生活圈',['market','mrt','reach'],'藍綠色是從起點推輪椅走得到的路段。點地圖可以換起點，也可以改推行速度。',15.5],
-homes:['到市場要多久',['market','homes'],()=>`以每秒 ${W[who][1]} 公尺推輪椅，10 分鐘內 ${pc('傳統市場',10)}% 的住宅到得了傳統市場，15 分鐘內是 ${pc('傳統市場',15)}%。離市場較遠的西側住宅影響最大。`,16],
 cross:['過街與階梯',['mrt','cor','nosig','steps'],'圓點是登錄為無號誌的穿越道，顏色越深，經過的日常路徑越多。紅線是階梯，輪椅要繞開。',16],
 rest:['休息點',['market','cor','seat','rest'],'橘色大圓點是五個休息點候選：很多路徑經過，附近卻沒有已知的座椅或公園。',16],
 rain:['雨天去處',['act','bus'],'紫色是室內活動據點，能不能讓輪椅進出要先確認。藍色站牌有遮雨棚，橘色沒有，灰色沒有紀錄。',15.5],
