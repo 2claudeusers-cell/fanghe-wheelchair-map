@@ -30,3 +30,20 @@ header{position:fixed;right:var(--pad);top:14px;display:flex;align-items:center;
 body.real{--L:50vw}.real #nav{left:calc(var(--L) + 14px);width:min(350px,calc(50vw - 28px))}.real #tools{left:calc(var(--L) + 14px)}.real header{display:none}.real #place{left:auto;right:14px;transform:none}.real.nav #place{display:none}.real #toast{left:75vw;max-width:44vw}.real #stick{left:calc(var(--L) + 20px)}.real #sv{display:none}
 @media(max-aspect-ratio:1/1){body.real{--L:0px;--T:44dvh}.real #real{width:100vw;height:44dvh}.real #nav{left:14px;top:calc(44dvh + 10px);width:calc(100vw - 150px)}.real #n-form{width:calc(100vw - 28px);max-height:calc(56dvh - 90px)}.real #tools,.real.nav #tools{left:auto;right:14px;top:calc(44dvh + 10px);bottom:auto}.real #tools #help{display:none}.real #toast{left:50vw;top:52dvh;max-width:88vw}.real #stick{left:20px;bottom:16px;width:112px;height:112px}.real #stick i{left:28px;top:28px}.real #place{display:none}.real #n-go .row button{min-height:44px;padding:6px 10px}}
 #n-form label{display:block;font-weight:700;font-size:18px;margin-bottom:6px}#st{font-size:15px;margin:-4px 0 8px;color:#34505a}#s-r{margin:8px 0 16px}
+
+/* 手機：上面一條導航、下面一排操作，中間不放按鍵 */
+#more,.mbk{display:none}
+.touch header{display:none}.touch #more{display:flex;position:fixed;z-index:6;right:10px;top:calc(var(--T) + 10px);min-height:46px;padding:6px 12px}
+.touch #tools,.touch.real #tools,.touch.nav #tools,.touch.real.nav #tools{display:none}
+.touch.menu #tools{display:flex;flex-direction:column;flex-wrap:nowrap;max-width:none;z-index:6;left:auto;right:10px;top:calc(var(--T) + 62px);bottom:auto;align-items:stretch;gap:6px;background:#fff;padding:8px;border-radius:14px;box-shadow:0 4px 18px #0004;max-height:calc(100dvh - var(--T) - 72px);overflow:auto}
+.touch.menu.real #tools #help,.touch.menu #tools .mbk{display:flex}.touch.menu.real #tools #sv{display:none}.touch #tools>*{font-size:16px;flex:none}
+.touch #nav,.touch.real #nav{left:calc(var(--L) + 10px);top:calc(var(--T) + 10px);width:auto;right:78px}.touch #n-open{font-size:17px;min-height:46px;padding:6px 16px}
+.touch #n-form,.touch.real #n-form{width:calc(100vw - var(--L) - 20px);max-width:460px;max-height:calc(100dvh - var(--T) - 76px)}
+.touch #n-go{padding:7px 12px;background:#fffffff2;max-width:440px}.touch #n-next{font-size:18px;line-height:1.3}.touch #n-sub{margin-top:1px;font-size:14px}
+.touch #n-b{position:fixed;z-index:5;margin:0;left:calc(var(--L) + 122px);right:104px;bottom:calc(14px + env(safe-area-inset-bottom));justify-content:center;flex-wrap:nowrap;gap:6px}.touch #n-b button{min-height:46px;padding:4px 8px;font-size:16px;flex:0 1 92px;white-space:nowrap}
+.touch #stick,.touch.real #stick{left:calc(var(--L) + 12px);bottom:calc(12px + env(safe-area-inset-bottom));width:100px;height:100px;background:#ffffff59}.touch #stick i,.touch.real #stick i{left:27px;top:27px;width:40px;height:40px;opacity:.85}
+.touch #mini{width:84px;height:84px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));border-width:3px}
+.touch #place,.touch.real #place{display:block;left:calc(var(--L) + 122px);right:104px;top:auto;bottom:calc(22px + env(safe-area-inset-bottom));transform:none;padding:4px 6px;white-space:normal;background:#ffffffd9}.touch #place b{font-size:15px;line-height:1.25}.touch #place span{display:none}.touch.nav #place,.touch.pick #place,.touch.pick #stick,.touch.pick #mini{display:none}
+.touch #toast,.touch.real #toast{left:calc(var(--L) + (100vw - var(--L))/2);top:auto;bottom:130px;width:max-content;max-width:calc((100vw - var(--L))*.86);font-size:16px;padding:9px 16px}
+.touch #place,.touch.real #place{width:fit-content;margin:0 auto;padding:4px 14px}
+.touch #nav,.touch #n-b{pointer-events:none}.touch #n-go,.touch #n-open,.touch #n-form,.touch #n-b button{pointer-events:auto}
